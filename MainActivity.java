@@ -32,60 +32,84 @@ public class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        int white=Color.WHITE, muted=0xffbdaed2, panelColor=0xff1b1230;
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
-        LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(24,38,24,28); root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff241044,bg,0xff090615}));
+        LinearLayout root=new LinearLayout(this); root.setOrientation(1);
+        root.setPadding(22,30,22,28);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff32115b,0xff10091e,0xff080611}));
         scroll.addView(root); setContentView(scroll);
 
-        TextView brand=text("✦ GLOBI VPN",29,Color.WHITE,true); brand.setGravity(Gravity.CENTER); root.addView(brand);
-        TextView sub=text("SECURE • PRIVATE • GLOBAL",11,0xffc7a6ed,true); sub.setGravity(Gravity.CENTER); add(root,sub,0,8,0,30);
+        LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand=text("GLOBI",28,white,true); brand.setLetterSpacing(0.08f);
+        TextView vpn=text("  VPN",18,0xffc58aff,true);
+        header.addView(brand); header.addView(vpn);
+        TextView badge=text("●  PREMIUM SECURITY",9,0xffa8f4cf,true);
+        badge.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
+        header.addView(badge,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(header);
+        TextView tagline=text("ТВОЙ ИНТЕРНЕТ. ТВОИ ПРАВИЛА.",10,muted,true);
+        tagline.setLetterSpacing(0.12f); add(root,tagline,-1,5,0,0);
 
-        LinearLayout orb=new LinearLayout(this); orb.setGravity(Gravity.CENTER); orb.setOrientation(1);
-        GradientDrawable glow=shape(0xff29154b,150,0xffb66cff); orb.setBackground(glow);
-        TextView symbol=text("⏻",70,Color.WHITE,true); symbol.setGravity(Gravity.CENTER); orb.addView(symbol,new LinearLayout.LayoutParams(-1,115));
-        add(root,orb,230,20,0,14);
-        orb.setOnClickListener(v -> toggleVpn());
-        status=text("ОТКЛЮЧЕНО",15,0xffffb9dc,true); status.setGravity(Gravity.CENTER); root.addView(status);
+        LinearLayout stateCard=new LinearLayout(this); stateCard.setOrientation(1);
+        stateCard.setGravity(Gravity.CENTER); stateCard.setPadding(18,18,18,20);
+        stateCard.setBackground(shape(0xff1b1230,26,0xff59317d));
+        add(root,stateCard,-1,28,0,0);
+        TextView stateTitle=text("СОЕДИНЕНИЕ НЕ АКТИВНО",12,0xffffb8d7,true);
+        stateTitle.setGravity(Gravity.CENTER); stateCard.addView(stateTitle);
+        TextView orb=text("⏻",62,white,true); orb.setGravity(Gravity.CENTER);
+        GradientDrawable orbBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xffb65cff,0xff6a27b5,0xff3b176d});
+        orbBg.setShape(GradientDrawable.OVAL); orbBg.setStroke(3,0xffd6a5ff);
+        orb.setBackground(orbBg); orb.setElevation(16);
+        LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(176,176); op.topMargin=18; op.bottomMargin=14;
+        stateCard.addView(orb,op); orb.setOnClickListener(v -> toggleVpn());
+        status=stateTitle;
+        TextView tap=text("НАЖМИ, ЧТОБЫ ПОДКЛЮЧИТЬСЯ",10,muted,true);
+        tap.setGravity(Gravity.CENTER); stateCard.addView(tap);
 
-        TextView label=text("VPN-КЛЮЧ / КОНФИГУРАЦИЯ",12,pale,true); add(root,label,-1,30,0,8);
-        key=new EditText(this); key.setTextColor(Color.WHITE); key.setHintTextColor(0xff9d86b6);
-        key.setHint("Вставь VLESS / VMess / WireGuard ключ");
-        key.setTextSize(13); key.setSingleLine(false); key.setMinLines(2); key.setGravity(Gravity.TOP);
-        key.setPadding(16,14,16,14); key.setBackground(shape(0xff211536,18,0xff70449b));
-        root.addView(key,new LinearLayout.LayoutParams(-1,-2));
-
-        Button add=new Button(this); add.setText("СОХРАНИТЬ ПРОФИЛЬ"); add.setTextColor(Color.WHITE);
-        add.setBackground(shape(0xff7139a8,18,0)); add(root,add,-1,14,0,10);
-        add.setOnClickListener(v -> {
+        LinearLayout serverCard=new LinearLayout(this); serverCard.setOrientation(1);
+        serverCard.setPadding(17,16,17,16); serverCard.setBackground(shape(panelColor,20,0xff4c2b6b));
+        add(root,serverCard,-1,18,0,0);
+        TextView sl=text("ТВОЙ ПРОФИЛЬ",11,0xffc58aff,true); serverCard.addView(sl);
+        key=new EditText(this); key.setTextColor(white); key.setHintTextColor(0xff8f7ba8);
+        key.setHint("Вставь VLESS, VMess или WireGuard конфиг");
+        key.setTextSize(13); key.setSingleLine(false); key.setMinLines(3); key.setGravity(Gravity.TOP);
+        key.setPadding(14,13,14,13); key.setBackground(shape(0xff100b1b,14,0xff68418b));
+        LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2); kp.topMargin=10; serverCard.addView(key,kp);
+        LinearLayout actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL);
+        Button save=new Button(this); save.setText("СОХРАНИТЬ"); save.setTextColor(white);
+        save.setBackground(shape(0xff7936b8,14,0));
+        actions.addView(save,new LinearLayout.LayoutParams(0,52,1));
+        Button servers=new Button(this); servers.setText("СЕРВЕРЫ"); servers.setTextColor(white);
+        servers.setBackground(shape(0xff302044,14,0xff8051aa));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,52,1); sp.leftMargin=10; actions.addView(servers,sp);
+        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2); ap.topMargin=12; serverCard.addView(actions,ap);
+        save.setOnClickListener(v -> {
             String value=key.getText().toString().trim();
-            if(value.isEmpty()) Toast.makeText(this,"Сначала вставь VPN-ключ",Toast.LENGTH_SHORT).show();
-            else getPreferences(MODE_PRIVATE).edit().putString("last_profile", value).apply();
-            if(!value.isEmpty()) Toast.makeText(this,"Профиль сохранён на устройстве",Toast.LENGTH_SHORT).show();
+            if(value.isEmpty()) Toast.makeText(this,"Сначала вставь профиль",Toast.LENGTH_SHORT).show();
+            else { getPreferences(MODE_PRIVATE).edit().putString("last_profile",value).apply(); Toast.makeText(this,"Профиль сохранён",Toast.LENGTH_SHORT).show(); }
         });
-        String saved = getPreferences(MODE_PRIVATE).getString("last_profile", null);
-        if(saved != null) key.setText(saved);
+        servers.setOnClickListener(v -> showReadyServers());
+        String saved=getPreferences(MODE_PRIVATE).getString("last_profile",null);
+        if(saved!=null) key.setText(saved);
 
-        Button readyServers=new Button(this); readyServers.setText("🌐  ГОТОВЫЕ СЕРВЕРЫ");
-        readyServers.setTextColor(Color.WHITE); readyServers.setTextSize(14);
-        readyServers.setBackground(shape(0xff39205c,18,0xffa66be8));
-        add(root,readyServers,-1,22,0,0);
-        readyServers.setOnClickListener(v -> showReadyServers());
-
-        TextView info=text("СТАТИСТИКА",12,pale,true); add(root,info,-1,18,0,8);
-        LinearLayout stats=new LinearLayout(this); stats.setPadding(12,18,12,18); stats.setGravity(Gravity.CENTER);
-        stats.setBackground(shape(0xff211536,18,0xff51306d));
-        stats.addView(stat("↓ 0 KB/s","ЗАГРУЗКА"),new LinearLayout.LayoutParams(0,-2,1));
-        stats.addView(stat("↑ 0 KB/s","ОТДАЧА"),new LinearLayout.LayoutParams(0,-2,1));
+        TextView statHead=text("МОНИТОРИНГ",11,0xffc58aff,true); add(root,statHead,-1,22,0,0);
+        LinearLayout stats=new LinearLayout(this); stats.setPadding(8,16,8,16);
+        stats.setBackground(shape(panelColor,18,0xff40265a));
+        stats.addView(stat("0 KB/s","DOWNLOAD"),new LinearLayout.LayoutParams(0,-2,1));
+        stats.addView(stat("0 KB/s","UPLOAD"),new LinearLayout.LayoutParams(0,-2,1));
         stats.addView(stat("00:00","ВРЕМЯ"),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(stats);
-        TextView foot=text("Главная     •     Статистика     •     Настройки",12,0xffbca6d4,false);
-        foot.setGravity(Gravity.CENTER); add(root,foot,-1,26,0,0);
-        vpnReceiver = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
-            String state=i.getStringExtra(GlobiVpnService.EXTRA_STATE);
-            String detail=i.getStringExtra("detail");
-            if("CONNECTED".equals(state)) { connected=true; status.setText("ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ"); status.setTextColor(0xff8cffc1); }
-            else if("ERROR".equals(state)) { connected=false; status.setText("ОШИБКА ПОДКЛЮЧЕНИЯ"); status.setTextColor(0xffff8caa); new AlertDialog.Builder(MainActivity.this).setTitle("GLOBI VPN").setMessage(detail).setPositiveButton("OK",null).show(); }
-            else { connected=false; status.setText("ОТКЛЮЧЕНО"); status.setTextColor(0xffffb9dc); }
+        TextView note=text("Шифрование • Защита трафика • Без лишних настроек",10,muted,false);
+        note.setGravity(Gravity.CENTER); add(root,note,-1,20,0,0);
+
+        vpnReceiver=new BroadcastReceiver(){ @Override public void onReceive(Context c,Intent i){
+            String state=i.getStringExtra(GlobiVpnService.EXTRA_STATE), detail=i.getStringExtra("detail");
+            if("CONNECTED".equals(state)){ connected=true; status.setText("●  ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ"); status.setTextColor(0xff8cffc1); }
+            else if("ERROR".equals(state)){ connected=false; status.setText("●  ОШИБКА ПОДКЛЮЧЕНИЯ"); status.setTextColor(0xffff8caa);
+                new AlertDialog.Builder(MainActivity.this).setTitle("GLOBI VPN").setMessage(detail).setPositiveButton("OK",null).show(); }
+            else { connected=false; status.setText("СОЕДИНЕНИЕ НЕ АКТИВНО"); status.setTextColor(0xffffb8d7); }
         }};
         IntentFilter filter=new IntentFilter(GlobiVpnService.STATE);
         if(Build.VERSION.SDK_INT>=33) registerReceiver(vpnReceiver,filter,Context.RECEIVER_NOT_EXPORTED); else registerReceiver(vpnReceiver,filter);
