@@ -7,7 +7,7 @@ import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-/** Converts VLESS, VMess share links and WireGuard text profiles to sing-box JSON. */
+/** Converts VLESS, VMess, Hysteria2 share links and WireGuard text profiles to sing-box JSON. */
 public final class SingBoxConfig {
     private SingBoxConfig() {}
 
@@ -20,8 +20,8 @@ public final class SingBoxConfig {
         switch (scheme.toLowerCase(Locale.ROOT)) {
             case "vless": return vless(value);
             case "vmess": return vmess(value);
-            case "wireguard": return wireGuardUri(value);
-            default: throw new IllegalArgumentException("Поддерживаются VLESS, VMess и WireGuard.");
+            case "wireguard": return wireGuardUri(value);\n            case "hysteria2": return hysteria2(value);
+            default: throw new IllegalArgumentException("Поддерживаются VLESS, VMess, Hysteria2 и WireGuard.");
         }
     }
 
@@ -66,6 +66,30 @@ public final class SingBoxConfig {
         String net = data.optString("net", "tcp");
         addTransport(out, net, data.optString("path", ""),
                 data.optString("host", ""), data.optString("path", ""));
+        return wrap(out);
+    }
+
+    private static String hysteria2(String raw) throws Exception {
+        Uri u = Uri.parse(raw);
+        String host = u.getHost();
+        String password = u.getUserInfo();
+        int port = u.getPort();
+        if (host == null || host.isEmpty() || password == null || password.isEmpty()
+                || port < 1 || port > 65535) {
+            throw new IllegalArgumentException("Неверная Hysteria2-ссылка: нужны пароль, адрес и порт.");
+        }
+        JSONObject out = new JSONObject().put("type", "hysteria2").put("tag", "proxy")
+                .put("server", host).put("server_port", port).put("password", password);
+        String sni = u.getQueryParameter("sni");
+        if (sni == null || sni.isEmpty()) sni = host;
+        JSONObject tls = new JSONObject().put("enabled", true).put("server_name", sni);
+        String insecure = u.getQueryParameter("insecure");
+        if ("1".equals(insecure) || "true".equalsIgnoreCase(insecure)) {
+            tls.put("insecure", true);
+        }
+        String fp = u.getQueryParameter("fp");
+        if (fp != null && !fp.isEmpty()) tls.put("utls", new JSONObject().put("enabled", true).put("fingerprint", fp));
+        out.put("tls", tls);
         return wrap(out);
     }
 
