@@ -183,10 +183,20 @@ public class MainActivity extends Activity {
         if(connected) { Intent i=new Intent(this,GlobiVpnService.class); i.setAction(GlobiVpnService.ACTION_STOP); startService(i); return; }
         String profile=key.getText().toString().trim();
         if(profile.isEmpty()) { Toast.makeText(this,"Сначала вставь или выбери VPN-ключ",Toast.LENGTH_SHORT).show(); return; }
-        try { SingBoxConfig.fromShareLink(profile); } catch(Exception e) { new AlertDialog.Builder(this).setTitle("Профиль не подходит").setMessage(e.getMessage()).setPositiveButton("OK",null).show(); return; }
-        Intent permission=VpnService.prepare(this);
-        if(permission!=null) startActivityForResult(permission,VPN_REQUEST); else startVpnService(profile);
+        connectProfile(profile);
     }
+    void connectProfile(String profile) {
+        try { SingBoxConfig.fromShareLink(profile); }
+        catch(Exception e) {
+            new AlertDialog.Builder(this).setTitle("Профиль не подходит")
+                .setMessage(e.getMessage()).setPositiveButton("OK",null).show();
+            return;
+        }
+        Intent permission=VpnService.prepare(this);
+        if(permission!=null) startActivityForResult(permission,VPN_REQUEST);
+        else startVpnService(profile);
+    }
+
     void startVpnService(String profile) {
         try {
             String config=SingBoxConfig.fromShareLink(profile);
@@ -231,7 +241,7 @@ public class MainActivity extends Activity {
         panel.setPadding(18, 16, 18, 10);
         panel.setBackground(shape(0xff171025, 22, 0xff8d55c4));
         panel.addView(text("🌐 ГОТОВЫЕ СЕРВЕРЫ", 19, Color.WHITE, true));
-        TextView hint = text("Выбери страну — конфигурация добавится в поле VPN-ключа", 12, 0xffc7a6ed, false);
+        TextView hint = text("Нажми на сервер — GLOBI VPN сразу начнёт подключение", 12, 0xffc7a6ed, false);
         hint.setPadding(0, 6, 0, 12); panel.addView(hint);
 
         ScrollView listScroll = new ScrollView(this);
@@ -247,8 +257,11 @@ public class MainActivity extends Activity {
             select.setTextColor(Color.WHITE); select.setTextSize(11);
             select.setBackground(shape(0xff7139a8, 14, 0));
             select.setOnClickListener(v -> {
-                key.setText(server.config); key.setSelection(key.length());
-                Toast.makeText(this, server.country + ": конфигурация добавлена в поле. Сохрани профиль.", Toast.LENGTH_LONG).show();
+                key.setText(server.config);
+                getPreferences(MODE_PRIVATE).edit().putString("last_profile",server.config).apply();
+                dialog.dismiss();
+                status.setText("ПОДКЛЮЧЕНИЕ К " + server.country.toUpperCase());
+                connectProfile(server.config);
             });
             card.addView(select);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.bottomMargin = 9;
