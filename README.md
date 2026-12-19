@@ -1,29 +1,26 @@
 # GLOBI VPN — Android project
 
-This project now contains an initial Android `VpnService` bridge layer for the sing-box `libbox` 1.14.9 dependency.
+## Features in this revision
 
-## Added in this revision
-
-- Android `VpnService` declaration and foreground-service notification (`systemExempted`, for an active user-approved VPN).
-- VPN permission request through `VpnService.prepare()`.
-- Start/stop lifecycle and connection state broadcasts.
-- Android TUN creation with IPv4/IPv6 routes.
-- `protect(fd)` callback for protecting sing-box outbound sockets from VPN routing loops.
-- Reflective adapter to the gomobile `PlatformInterface`, `Libbox.NewService`, `BoxService.Start()` and `BoxService.Close()` APIs.
-- Local VLESS share-link to sing-box JSON conversion (TLS, REALITY, WS, gRPC and HTTP/XHTTP transport mapping).
-- Profile is saved locally in app preferences; no need to send keys to anyone.
+- Redesigned dark / neon-purple Android home screen.
+- Local profile saving and VLESS / VMess / WireGuard profile import.
+- VLESS share-link conversion (TLS, REALITY, WS, gRPC and HTTP/XHTTP).
+- VMess Base64 share-link conversion (TCP, WS, gRPC and TLS).
+- WireGuard text configuration import (Interface + Peer fields).
+- Android VPN permission flow, foreground service and connection-state reporting.
+- Build APK with GitHub Actions.
 
 ## Important verification status
 
-**This is source integration work, not a verified production VPN build.** The current environment does not contain Android SDK/Gradle and cannot download Maven/JitPack dependencies, so the APK could not be compiled or run on a device here.
+A successful GitHub Actions build confirms that the APK compiles. It does **not** prove that a VPN tunnel connects or routes traffic correctly on every Android device. The sing-box libbox integration still needs real-device testing, including the exact generated libbox callbacks, TUN handoff, DNS, IPv4/IPv6 routing, and socket protection.
 
-The platform adapter uses reflection to avoid hard-coding gomobile-generated Java signatures. That allows the Java source to compile independently of generated binding classes, but it does not prove that every callback shape in the exact `libbox 1.14.9` artifact is handled correctly. In particular, network-interface enumeration and optional platform callbacks currently return empty/default values. A real device test is required to confirm `NewService`, `Start`, TUN handoff, DNS, IPv6 and outbound socket protection against the exact AAR.
+VMess and WireGuard profiles are now converted into sing-box outbound configurations, but support still depends on the exact libbox version and profile options. Some provider-specific transports or advanced WireGuard settings may need additional mapping. Use a valid profile from a provider you trust. Do not share private keys or complete WireGuard configs publicly.
 
-The share-link converter currently supports **VLESS** only. VMess, Trojan, Shadowsocks, Hysteria2 and WireGuard URI/config conversion are not implemented yet. The bundled country entries are only sample share links from the supplied project; their endpoints and credentials have not been independently verified and may be expired or unavailable. Use a valid profile supplied by your VPN provider.
+The preloaded country profiles are examples from the supplied project. Their servers and credentials have not been independently checked and may be expired or unavailable.
 
 ## Build
 
-Open this folder in Android Studio (JDK 17, Android SDK 35), allow Gradle to resolve the Android Gradle Plugin and `com.github.singbox-android:libbox:1.14.9`, then build the `app` debug variant. Test on a real Android phone because VPN permission, TUN establishment and traffic routing cannot be validated by source inspection alone.
+GitHub Actions builds the debug APK after pushes to `main`. Open the project in Android Studio (JDK 17, Android SDK 35) for local builds. Install and test on a real Android phone to verify VPN permission, connection, DNS, and actual traffic routing.
 
 ## License
 
