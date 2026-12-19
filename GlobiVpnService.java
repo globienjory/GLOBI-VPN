@@ -76,40 +76,65 @@ public class GlobiVpnService extends VpnService {
 
     private void initializeLibbox(File dir, File cache) throws Exception {
         Class<?> libbox = Class.forName("io.nekohasekai.libbox.Libbox");
-        boolean found = false;
-        for (Method m : libbox.getMethods()) {
-            if (!m.getName().equalsIgnoreCase("setup") || m.getParameterTypes().length != 1) continue;
-            Class<?> optionsClass = m.getParameterTypes()[0];
-            Object options = optionsClass.getDeclaredConstructor().newInstance();
-            setOption(options, "setBasePath", dir.getAbsolutePath());
-            setOption(options, "setWorkingDir", dir.getAbsolutePath());
-            setOption(options, "setWorkingDirectory", dir.getAbsolutePath());
-            setOption(options, "setTempPath", cache.getAbsolutePath());
-            setOption(options, "setDebug", false);
-            m.invoke(null, options);
-            found = true;
-            break;
+        Method setup = null;
+        for (Method method : libbox.getMethods()) {
+            if (method.getName().equalsIgnoreCase("setup") && method.getParameterTypes().length == 1) {
+                setup = method;
+                break;
+            }
         }
-        // The working directory and temp directory are always app-private and writable.
-        Log.i(TAG, "libbox paths: base=" + dir.getAbsolutePath()
-                + ", work=" + dir.getAbsolutePath() + ", temp=" + cache.getAbsolutePath()
-                + ", setup=" + found);
+        if (setup == null) throw new IllegalStateException("В libbox не найдена функция setup(SetupOptions).");
+
+        Class<?> optionsClass = setup.getParameterTypes()[0];
+        Object options = optionsClass.getDeclaredConstructor().newInstance();
+
+        // These are the exact gomobile SetupOptions property names.
+        setRequiredPath(options, "setBasePath", dir);
+        setRequiredPath(options, "setWorkingPath", dir);
+        setRequiredPath(options, "setTempPath", cache);
+        setOptionalOption(options, "setFixAndroidStack", true);
+        setOptionalOption(options, "setDebug", false);
+        setOptionalOption(options, "setCrashReportSource", "GLOBI");
+
+        setup.invoke(null, options);
+        Log.i(TAG, "libbox setup completed: base=" + dir.getAbsolutePath()
+                + ", working=" + dir.getAbsolutePath()
+                + ", temp=" + cache.getAbsolutePath());
     }
 
-    private void setOption(Object target, String name, Object value) throws Exception {
+    private void setRequiredPath(Object target, String methodName, File path) throws Exception {
+        if (!path.exists() && !path.mkdirs()) {
+            throw new IllegalStateException("Не удалось создать каталог: " + path.getAbsolutePath());
+        }
+        if (!path.isDirectory() || !path.canWrite()) {
+            throw new IllegalStateException("Каталог libbox недоступен для записи: " + path.getAbsolutePath());
+        }
+        boolean applied = false;
         for (Method method : target.getClass().getMethods()) {
-            if (!method.getName().equals(name) || method.getParameterTypes().length != 1) continue;
-            Class<?> type = method.getParameterTypes()[0];
-            if (value instanceof String && type == String.class) {
-                method.invoke(target, value);
-                return;
+            if (method.getName().equals(methodName) && method.getParameterTypes().length == 1
+                    && method.getParameterTypes()[0] == String.class) {
+                method.invoke(target, path.getAbsolutePath());
+                applied = true;
+                break;
             }
-            if (value instanceof Boolean && (type == boolean.class || type == Boolean.class)) {
+        }
+        if (!applied) {
+            throw new IllegalStateException("Эта версия libbox не поддерживает параметр " + methodName
+                    + ". Не запускаю VPN с небезопасным системным путём.");
+        }
+    }
+
+    private void setOptionalOption(Object target, String methodName, Object value) throws Exception {
+        for (Method method : target.getClass().getMethods()) {
+            if (!method.getName().equals(methodName) || method.getParameterTypes().length != 1) continue;
+            Class<?> type = method.getParameterTypes()[0];
+            if ((value instanceof String && type == String.class)
+                    || (value instanceof Boolean && (type == boolean.class || type == Boolean.class))) {
                 method.invoke(target, value);
                 return;
             }
         }
-        Log.w(TAG, "libbox option not exposed by this version: " + name);
+        Log.w(TAG, "Optional libbox option unavailable: " + methodName);
     }
 
     private void saveCrashReport(Throwable error) {
