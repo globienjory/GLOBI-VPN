@@ -20,6 +20,9 @@ import android.text.InputType;
 public class MainActivity extends Activity {
     int bg=Color.rgb(16,10,32), purple=Color.rgb(157,78,221), pale=Color.rgb(232,213,255);
     EditText key; TextView status; boolean connected=false;
+    LinearLayout pageRoot, connectionCard, profileCard, monitorCard;
+    TextView powerOrb;
+    int accent=0xffb65cff, accentDark=0xff542080;
     static final int VPN_REQUEST = 7401;
     BroadcastReceiver vpnReceiver;
     GradientDrawable shape(int color,int radius,int strokeColor) {
@@ -33,8 +36,9 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         int white=Color.WHITE, muted=0xffbdaed2, panelColor=0xff1b1230;
+        accent=getPreferences(MODE_PRIVATE).getInt("accent_color",0xffb65cff);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
-        LinearLayout root=new LinearLayout(this); root.setOrientation(1);
+        LinearLayout root=new LinearLayout(this); pageRoot=root; root.setOrientation(1);
         root.setPadding(22,30,22,28);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xff32115b,0xff10091e,0xff080611}));
@@ -47,17 +51,21 @@ public class MainActivity extends Activity {
         TextView badge=text("●  PREMIUM SECURITY",9,0xffa8f4cf,true);
         badge.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
         header.addView(badge,new LinearLayout.LayoutParams(0,-2,1));
+        TextView settings=text("⚙",25,white,true); settings.setGravity(Gravity.CENTER);
+        settings.setBackground(shape(0xff35204b,44,0xff68418b));
+        LinearLayout.LayoutParams setp=new LinearLayout.LayoutParams(48,48); setp.leftMargin=8; header.addView(settings,setp);
+        settings.setOnClickListener(v -> showAppearanceSettings());
         root.addView(header);
         TextView tagline=text("ТВОЙ ИНТЕРНЕТ. ТВОИ ПРАВИЛА.",10,muted,true);
         tagline.setLetterSpacing(0.12f); add(root,tagline,-1,5,0,0);
 
-        LinearLayout stateCard=new LinearLayout(this); stateCard.setOrientation(1);
+        LinearLayout stateCard=new LinearLayout(this); connectionCard=stateCard; stateCard.setOrientation(1);
         stateCard.setGravity(Gravity.CENTER); stateCard.setPadding(18,18,18,20);
         stateCard.setBackground(shape(0xff1b1230,26,0xff59317d));
         add(root,stateCard,-1,28,0,0);
         TextView stateTitle=text("СОЕДИНЕНИЕ НЕ АКТИВНО",12,0xffffb8d7,true);
         stateTitle.setGravity(Gravity.CENTER); stateCard.addView(stateTitle);
-        TextView orb=text("⏻",62,white,true); orb.setGravity(Gravity.CENTER);
+        TextView orb=text("⏻",62,white,true); powerOrb=orb; orb.setGravity(Gravity.CENTER);
         GradientDrawable orbBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xffb65cff,0xff6a27b5,0xff3b176d});
         orbBg.setShape(GradientDrawable.OVAL); orbBg.setStroke(3,0xffd6a5ff);
@@ -68,7 +76,7 @@ public class MainActivity extends Activity {
         TextView tap=text("НАЖМИ, ЧТОБЫ ПОДКЛЮЧИТЬСЯ",10,muted,true);
         tap.setGravity(Gravity.CENTER); stateCard.addView(tap);
 
-        LinearLayout serverCard=new LinearLayout(this); serverCard.setOrientation(1);
+        LinearLayout serverCard=new LinearLayout(this); profileCard=serverCard; serverCard.setOrientation(1);
         serverCard.setPadding(17,16,17,16); serverCard.setBackground(shape(panelColor,20,0xff4c2b6b));
         add(root,serverCard,-1,18,0,0);
         TextView sl=text("ТВОЙ ПРОФИЛЬ",11,0xffc58aff,true); serverCard.addView(sl);
@@ -95,7 +103,7 @@ public class MainActivity extends Activity {
         if(saved!=null) key.setText(saved);
 
         TextView statHead=text("МОНИТОРИНГ",11,0xffc58aff,true); add(root,statHead,-1,22,0,0);
-        LinearLayout stats=new LinearLayout(this); stats.setPadding(8,16,8,16);
+        LinearLayout stats=new LinearLayout(this); monitorCard=stats; stats.setPadding(8,16,8,16);
         stats.setBackground(shape(panelColor,18,0xff40265a));
         stats.addView(stat("0 KB/s","DOWNLOAD"),new LinearLayout.LayoutParams(0,-2,1));
         stats.addView(stat("0 KB/s","UPLOAD"),new LinearLayout.LayoutParams(0,-2,1));
@@ -104,6 +112,7 @@ public class MainActivity extends Activity {
         TextView note=text("Шифрование • Защита трафика • Без лишних настроек",10,muted,false);
         note.setGravity(Gravity.CENTER); add(root,note,-1,20,0,0);
 
+        applyAppearance();
         vpnReceiver=new BroadcastReceiver(){ @Override public void onReceive(Context c,Intent i){
             String state=i.getStringExtra(GlobiVpnService.EXTRA_STATE), detail=i.getStringExtra("detail");
             if("CONNECTED".equals(state)){ connected=true; status.setText("●  ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ"); status.setTextColor(0xff8cffc1); }
@@ -113,6 +122,43 @@ public class MainActivity extends Activity {
         }};
         IntentFilter filter=new IntentFilter(GlobiVpnService.STATE);
         if(Build.VERSION.SDK_INT>=33) registerReceiver(vpnReceiver,filter,Context.RECEIVER_NOT_EXPORTED); else registerReceiver(vpnReceiver,filter);
+    }
+
+
+    void showAppearanceSettings() {
+        final String[] names={"Фиолетовый","Синий","Зелёный","Красный","Голубой","Оранжевый","Розовый"};
+        final int[] colors={0xffb65cff,0xff3988ff,0xff22c978,0xffff405e,0xff00c9e8,0xffff922e,0xffff55b8};
+        int selected=0; for(int i=0;i<colors.length;i++) if(colors[i]==accent) selected=i;
+        new AlertDialog.Builder(this).setTitle("Цвет интерфейса")
+            .setSingleChoiceItems(names,selected,(dialog,which)->{
+                accent=colors[which];
+                getPreferences(MODE_PRIVATE).edit().putInt("accent_color",accent).apply();
+                applyAppearance();
+                dialog.dismiss();
+                Toast.makeText(this,"Цвет интерфейса изменён",Toast.LENGTH_SHORT).show();
+            }).setNegativeButton("ЗАКРЫТЬ",null).show();
+    }
+
+    void applyAppearance() {
+        accentDark=blend(accent,Color.BLACK,0.58f);
+        if(pageRoot!=null) pageRoot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{blend(accent,0xff10091e,0.58f),0xff10091e,0xff080611}));
+        if(connectionCard!=null) connectionCard.setBackground(shape(0xff1b1230,26,accentDark));
+        if(powerOrb!=null) {
+            GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{blend(accent,Color.WHITE,0.12f),accent,accentDark});
+            g.setShape(GradientDrawable.OVAL); g.setStroke(3,blend(accent,Color.WHITE,0.35f));
+            powerOrb.setBackground(g);
+        }
+        if(profileCard!=null) profileCard.setBackground(shape(0xff1b1230,20,accentDark));
+        if(monitorCard!=null) monitorCard.setBackground(shape(0xff1b1230,18,accentDark));
+    }
+
+    int blend(int a,int b,float amount) {
+        int r=(int)(Color.red(a)*(1-amount)+Color.red(b)*amount);
+        int g=(int)(Color.green(a)*(1-amount)+Color.green(b)*amount);
+        int bl=(int)(Color.blue(a)*(1-amount)+Color.blue(b)*amount);
+        return Color.rgb(r,g,bl);
     }
 
     void toggleVpn() {
