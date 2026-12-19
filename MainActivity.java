@@ -126,8 +126,8 @@ public class MainActivity extends Activity {
 
 
     void showAppearanceSettings() {
-        final String[] names={"Фиолетовый","Синий","Зелёный","Красный","Голубой","Оранжевый","Розовый"};
-        final int[] colors={0xffb65cff,0xff3988ff,0xff22c978,0xffff405e,0xff00c9e8,0xffff922e,0xffff55b8};
+        final String[] names={"Фиолетовый","Синий","Зелёный","Красный","Голубой","Оранжевый","Розовый","Золотой"};
+        final int[] colors={0xffb65cff,0xff3988ff,0xff22c978,0xffff405e,0xff00c9e8,0xffff922e,0xffff55b8,0xffffc247};
         int selected=0; for(int i=0;i<colors.length;i++) if(colors[i]==accent) selected=i;
         new AlertDialog.Builder(this).setTitle("Цвет интерфейса")
             .setSingleChoiceItems(names,selected,(dialog,which)->{
@@ -152,6 +152,24 @@ public class MainActivity extends Activity {
         }
         if(profileCard!=null) profileCard.setBackground(shape(0xff1b1230,20,accentDark));
         if(monitorCard!=null) monitorCard.setBackground(shape(0xff1b1230,18,accentDark));
+        if(pageRoot!=null) tintControls(pageRoot);
+    }
+
+    void tintControls(View view) {
+        if(view instanceof Button) {
+            Button b=(Button)view;
+            b.setBackground(shape(blend(accent,0xff211331,0.24f),14,accentDark));
+            b.setTextColor(Color.WHITE);
+        } else if(view instanceof EditText) {
+            EditText e=(EditText)view;
+            e.setBackground(shape(0xff100b1b,14,accentDark));
+        } else if(view instanceof LinearLayout) {
+            LinearLayout group=(LinearLayout)view;
+            for(int i=0;i<group.getChildCount();i++) tintControls(group.getChildAt(i));
+        } else if(view instanceof ScrollView) {
+            ScrollView group=(ScrollView)view;
+            if(group.getChildCount()>0) tintControls(group.getChildAt(0));
+        }
     }
 
     int blend(int a,int b,float amount) {
