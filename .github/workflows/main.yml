@@ -37,6 +37,14 @@ jobs:
           unzip -o GLOBI_VPN_CRASH_FIX.zip -d project
           test -f project/app/build.gradle
 
+      - name: Apply current repository sources
+        run: |
+          mkdir -p project/app/src/main/java/com/globi/vpn
+          mkdir -p project/app/src/main/res/values
+          cp MainActivity.java GlobiVpnService.java SingBoxConfig.java project/app/src/main/java/com/globi/vpn/
+          cp AndroidManifest.xml project/app/src/main/AndroidManifest.xml
+          cp styles.xml project/app/src/main/res/values/styles.xml
+
       - name: Build APK
         run: gradle -p project --no-daemon :app:assembleDebug
 
