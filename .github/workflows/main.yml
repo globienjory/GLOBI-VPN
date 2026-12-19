@@ -44,6 +44,7 @@ jobs:
           cp MainActivity.java GlobiVpnService.java SingBoxConfig.java project/app/src/main/java/com/globi/vpn/
           cp AndroidManifest.xml project/app/src/main/AndroidManifest.xml
           cp styles.xml project/app/src/main/res/values/styles.xml
+          cp -R app/src/main/res/. project/app/src/main/res/
 
       - name: Build APK
         run: gradle -p project --no-daemon :app:assembleDebug
