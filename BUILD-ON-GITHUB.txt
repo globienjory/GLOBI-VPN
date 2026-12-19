@@ -1,0 +1,7 @@
+GLOBI VPN APK build via GitHub Actions
+
+This project is not yet a verified production VPN. A successful APK build only confirms compilation; test VPN permission, TUN routing, DNS, IPv6 and the exact libbox callbacks on a real device.
+
+The included workflow builds :app:assembleDebug using Java 17 and Gradle 8.9, then uploads the APK as a GitHub Actions artifact.
+
+No signing key is included. The debug APK is suitable for testing, not Play Store distribution.
