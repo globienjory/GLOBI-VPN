@@ -1,0 +1,75 @@
+name: Build Xray core for GLOBI VPN
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [xray-core-bootstrap]
+    paths:
+      - ".github/workflows/build-xray-core.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-xray:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout GLOBI VPN
+        uses: actions/checkout@v4
+
+      - name: Checkout AndroidLibXrayLite
+        uses: actions/checkout@v4
+        with:
+          repository: 2dust/AndroidLibXrayLite
+          ref: main
+          path: xray-lib
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: xray-lib/go.mod
+          cache-dependency-path: xray-lib/go.sum
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-37.0 build-tools;37.0.0 platform-tools"
+
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --channel=0 --install "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+
+      - name: Build Xray Android library
+        working-directory: xray-lib
+        run: |
+          mkdir -p assets data
+          bash gen_assets.sh download
+          cp -v data/*.dat assets/
+          gomobile init
+          go mod tidy
+          gomobile bind -v -androidapi 24 -trimpath -ldflags="-s -w -buildid= -checklinkname=0" ./
+          test -s libv2ray.aar
+
+      - name: Upload Xray core library and license
+        uses: actions/upload-artifact@v4
+        with:
+          name: GLOBI-XRAY-CORE
+          path: |
+            xray-lib/libv2ray.aar
+            xray-lib/LICENSE
+            xray-lib/README.md
+          if-no-files-found: error
+          retention-days: 14
