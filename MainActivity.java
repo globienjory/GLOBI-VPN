@@ -244,6 +244,7 @@ public class MainActivity extends Activity {
         TextView hint = text("Нажми на сервер — GLOBI VPN сразу начнёт подключение", 12, 0xffc7a6ed, false);
         hint.setPadding(0, 6, 0, 12); panel.addView(hint);
 
+        final AlertDialog[] dialogRef = new AlertDialog[1];
         ScrollView listScroll = new ScrollView(this);
         LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         for (ReadyServer server : servers) {
@@ -259,7 +260,7 @@ public class MainActivity extends Activity {
             select.setOnClickListener(v -> {
                 key.setText(server.config);
                 getPreferences(MODE_PRIVATE).edit().putString("last_profile",server.config).apply();
-                dialog.dismiss();
+                if(dialogRef[0]!=null) dialogRef[0].dismiss();
                 status.setText("ПОДКЛЮЧЕНИЕ К " + server.country.toUpperCase());
                 connectProfile(server.config);
             });
@@ -270,6 +271,7 @@ public class MainActivity extends Activity {
         listScroll.addView(list);
         panel.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).setNegativeButton("ЗАКРЫТЬ", null).create();
+        dialogRef[0]=dialog;
         dialog.show();
         dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.92), (int)(getResources().getDisplayMetrics().heightPixels * 0.82));
     }
