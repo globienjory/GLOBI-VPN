@@ -60,13 +60,13 @@ public class GlobiVpnService extends VpnService {
             initializeLibbox(dir, cache);
             Class<?> platformClass = Class.forName("io.nekohasekai.libbox.PlatformInterface");
             Object platform = Proxy.newProxyInstance(platformClass.getClassLoader(), new Class[]{platformClass}, (proxy, method, args) -> platformCall(method, args));
-            Class<?> libbox = Class.forName("io.nekohasekai.libbox.Libbox");
-            Method newService = null;
-            for (Method m : libbox.getMethods()) if (m.getName().equalsIgnoreCase("NewService") && m.getParameterTypes().length == 2
-                        && m.getParameterTypes()[0] == String.class
-                        && m.getParameterTypes()[1].isAssignableFrom(platformClass)) { newService = m; break; }
-            if (newService == null) throw new IllegalStateException("В libbox 1.14.9 не найден метод создания сервиса (newService). Проверь API подключённой библиотеки.");
-            boxService = newService.invoke(null, json, platform);
+            Method newService = findServiceFactory(json, platformClass);
+            if (newService == null) {
+                throw new IllegalStateException("Не найден метод создания VPN-сервиса в Libbox/BoxService. Проверь совместимость libbox 1.14.9.");
+            }
+            Object factory = Modifier.isStatic(newService.getModifiers()) ? null
+                    : newService.getDeclaringClass().getDeclaredConstructor().newInstance();
+            boxService = newService.invoke(factory, json, platform);
             Method start = findNoArgMethod(boxService.getClass(), "start");
             if (start == null) throw new IllegalStateException("В libbox не найден метод start() сервиса.");
             start.invoke(boxService);
@@ -76,6 +76,27 @@ public class GlobiVpnService extends VpnService {
             saveCrashReport(e);
             stopEngine(); broadcast("ERROR", readable(e)); stopForeground(true); stopSelf();
         }
+    }
+
+    private Method findServiceFactory(String config, Class<?> platformClass) throws Exception {
+        String[] candidates = {
+                "io.nekohasekai.libbox.Libbox",
+                "io.nekohasekai.libbox.BoxService"
+        };
+        for (String className : candidates) {
+            Class<?> owner;
+            try { owner = Class.forName(className); }
+            catch (ClassNotFoundException ignored) { continue; }
+            for (Method method : owner.getMethods()) {
+                Class<?>[] p = method.getParameterTypes();
+                if (method.getName().equalsIgnoreCase("newService")
+                        && p.length == 2 && p[0] == String.class
+                        && p[1].isAssignableFrom(platformClass)) {
+                    return method;
+                }
+            }
+        }
+        return null;
     }
 
     private Method findNoArgMethod(Class<?> type, String name) {
