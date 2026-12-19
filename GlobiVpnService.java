@@ -50,10 +50,14 @@ public class GlobiVpnService extends VpnService {
     private void startEngine(String json) {
         try {
             if (json == null || json.trim().isEmpty()) throw new IllegalArgumentException("Профиль пустой.");
-            File dir = new File(getFilesDir(), "singbox"); if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Не удалось создать каталог sing-box.");
+            File dir = new File(getFilesDir(), "singbox");
+            File cache = new File(getCacheDir(), "singbox");
+            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Не удалось создать приватный каталог sing-box: " + dir);
+            if (!cache.exists() && !cache.mkdirs()) throw new IllegalStateException("Не удалось создать временный каталог sing-box: " + cache);
+            if (!dir.canWrite() || !cache.canWrite()) throw new IllegalStateException("Android запретил запись в приватные каталоги приложения.");
             File cfg = new File(dir, "config.json");
             try (FileOutputStream fos = new FileOutputStream(cfg)) { fos.write(json.getBytes(StandardCharsets.UTF_8)); }
-            initializeLibbox(dir);
+            initializeLibbox(dir, cache);
             Class<?> platformClass = Class.forName("io.nekohasekai.libbox.PlatformInterface");
             Object platform = Proxy.newProxyInstance(platformClass.getClassLoader(), new Class[]{platformClass}, (proxy, method, args) -> platformCall(method, args));
             Class<?> libbox = Class.forName("io.nekohasekai.libbox.Libbox");
@@ -69,19 +73,56 @@ public class GlobiVpnService extends VpnService {
         }
     }
 
-    private void initializeLibbox(File dir) throws Exception {
+    private void initializeLibbox(File dir, File cache) throws Exception {
         Class<?> libbox = Class.forName("io.nekohasekai.libbox.Libbox");
+        boolean found = false;
         for (Method m : libbox.getMethods()) {
             if (!m.getName().equalsIgnoreCase("setup") || m.getParameterTypes().length != 1) continue;
-            Class<?> optionsClass = m.getParameterTypes()[0]; Object options = optionsClass.newInstance();
-            setOption(options, "setBasePath", dir.getAbsolutePath()); setOption(options, "setWorkingDirectory", dir.getAbsolutePath());
-            setOption(options, "setTempPath", getCacheDir().getAbsolutePath()); setOption(options, "setDebug", false);
-            m.invoke(null, options); return;
+            Class<?> optionsClass = m.getParameterTypes()[0];
+            Object options = optionsClass.getDeclaredConstructor().newInstance();
+            setOption(options, "setBasePath", dir.getAbsolutePath());
+            setOption(options, "setWorkingDirectory", dir.getAbsolutePath());
+            setOption(options, "setTempPath", cache.getAbsolutePath());
+            setOption(options, "setDebug", false);
+            m.invoke(null, options);
+            found = true;
+            break;
         }
-        // Some libbox builds initialize lazily and do not expose setup().
+        // The working directory and temp directory are always app-private and writable.
+        Log.i(TAG, "libbox paths: base=" + dir.getAbsolutePath()
+                + ", work=" + dir.getAbsolutePath() + ", temp=" + cache.getAbsolutePath()
+                + ", setup=" + found);
     }
-    private void setOption(Object o, String name, Object value) {
-        try { for (Method m : o.getClass().getMethods()) if (m.getName().equals(name) && m.getParameterTypes().length == 1) { m.invoke(o, value); return; } } catch (Exception ignored) {}
+
+    private void setOption(Object target, String name, Object value) throws Exception {
+        for (Method method : target.getClass().getMethods()) {
+            if (!method.getName().equals(name) || method.getParameterTypes().length != 1) continue;
+            Class<?> type = method.getParameterTypes()[0];
+            if (value instanceof String && type == String.class) {
+                method.invoke(target, value);
+                return;
+            }
+            if (value instanceof Boolean && (type == boolean.class || type == Boolean.class)) {
+                method.invoke(target, value);
+                return;
+            }
+        }
+        Log.w(TAG, "libbox option not exposed by this version: " + name);
+    }
+
+    private void saveCrashReport(Throwable error) {
+        try {
+            File reports = new File(getFilesDir(), "crashreports");
+            if (!reports.exists() && !reports.mkdirs()) return;
+            File report = new File(reports, "last-crash.txt");
+            try (FileOutputStream out = new FileOutputStream(report, false)) {
+                String message = Log.getStackTraceString(error);
+                out.write(message.getBytes(StandardCharsets.UTF_8));
+            }
+            Log.e(TAG, "Diagnostic report saved privately: " + report.getAbsolutePath());
+        } catch (Exception writeError) {
+            Log.e(TAG, "Could not save private diagnostic report", writeError);
+        }
     }
 
     private Object platformCall(Method m, Object[] a) throws Exception {
