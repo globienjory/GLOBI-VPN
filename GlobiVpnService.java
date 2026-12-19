@@ -62,16 +62,27 @@ public class GlobiVpnService extends VpnService {
             Object platform = Proxy.newProxyInstance(platformClass.getClassLoader(), new Class[]{platformClass}, (proxy, method, args) -> platformCall(method, args));
             Class<?> libbox = Class.forName("io.nekohasekai.libbox.Libbox");
             Method newService = null;
-            for (Method m : libbox.getMethods()) if (m.getName().equals("NewService") && m.getParameterTypes().length == 2) { newService = m; break; }
-            if (newService == null) throw new IllegalStateException("В libbox 1.14.9 не найден NewService(String, PlatformInterface).");
+            for (Method m : libbox.getMethods()) if (m.getName().equalsIgnoreCase("NewService") && m.getParameterTypes().length == 2
+                        && m.getParameterTypes()[0] == String.class
+                        && m.getParameterTypes()[1].isAssignableFrom(platformClass)) { newService = m; break; }
+            if (newService == null) throw new IllegalStateException("В libbox 1.14.9 не найден метод создания сервиса (newService). Проверь API подключённой библиотеки.");
             boxService = newService.invoke(null, json, platform);
-            Method start = boxService.getClass().getMethod("Start"); start.invoke(boxService);
+            Method start = findNoArgMethod(boxService.getClass(), "start");
+            if (start == null) throw new IllegalStateException("В libbox не найден метод start() сервиса.");
+            start.invoke(boxService);
             broadcast("CONNECTED", "Подключено"); updateNotification("Защищённое соединение активно");
         } catch (Throwable e) {
             Log.e(TAG, "sing-box start failed", e);
             saveCrashReport(e);
             stopEngine(); broadcast("ERROR", readable(e)); stopForeground(true); stopSelf();
         }
+    }
+
+    private Method findNoArgMethod(Class<?> type, String name) {
+        for (Method method : type.getMethods()) {
+            if (method.getName().equalsIgnoreCase(name) && method.getParameterTypes().length == 0) return method;
+        }
+        return null;
     }
 
     private void initializeLibbox(File dir, File cache) throws Exception {
@@ -199,7 +210,7 @@ public class GlobiVpnService extends VpnService {
 
     private synchronized void stopEngine() {
         stopping = true;
-        try { if (boxService != null) { boxService.getClass().getMethod("Close").invoke(boxService); } } catch (Exception e) { Log.w(TAG,"close",e); }
+        try { if (boxService != null) { Method close = findNoArgMethod(boxService.getClass(), "close"); if (close != null) close.invoke(boxService); } } catch (Exception e) { Log.w(TAG,"close",e); }
         boxService = null;
         try { if (tun != null) tun.close(); } catch (Exception ignored) {}
         tun = null;
