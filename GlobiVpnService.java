@@ -69,6 +69,7 @@ public class GlobiVpnService extends VpnService {
             broadcast("CONNECTED", "Подключено"); updateNotification("Защищённое соединение активно");
         } catch (Throwable e) {
             Log.e(TAG, "sing-box start failed", e);
+            saveCrashReport(e);
             stopEngine(); broadcast("ERROR", readable(e)); stopForeground(true); stopSelf();
         }
     }
@@ -81,6 +82,7 @@ public class GlobiVpnService extends VpnService {
             Class<?> optionsClass = m.getParameterTypes()[0];
             Object options = optionsClass.getDeclaredConstructor().newInstance();
             setOption(options, "setBasePath", dir.getAbsolutePath());
+            setOption(options, "setWorkingDir", dir.getAbsolutePath());
             setOption(options, "setWorkingDirectory", dir.getAbsolutePath());
             setOption(options, "setTempPath", cache.getAbsolutePath());
             setOption(options, "setDebug", false);
