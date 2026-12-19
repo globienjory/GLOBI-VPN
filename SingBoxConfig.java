@@ -20,7 +20,8 @@ public final class SingBoxConfig {
         switch (scheme.toLowerCase(Locale.ROOT)) {
             case "vless": return vless(value);
             case "vmess": return vmess(value);
-            case "wireguard": return wireGuardUri(value);\n            case "hysteria2": return hysteria2(value);
+            case "wireguard": return wireGuardUri(value);
+            case "hysteria2": return hysteria2(value);
             default: throw new IllegalArgumentException("Поддерживаются VLESS, VMess, Hysteria2 и WireGuard.");
         }
     }
