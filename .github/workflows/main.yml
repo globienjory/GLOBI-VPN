@@ -34,7 +34,7 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -o GLOBI_VPN_ANDROID_SOURCE_FOR_GITHUB.zip -d project
+          unzip -o GLOBI_VPN_CRASH_FIX.zip -d project
           test -f project/app/build.gradle
 
       - name: Build APK
